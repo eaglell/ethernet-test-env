@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>以太网测试验证报告 - 示例</title>
+<style>
+:root {
+  --bg: #0f172a; --card: #1e293b; --line: #334155; --text: #e2e8f0; --muted: #94a3b8;
+  --pass: #22c55e; --fail: #ef4444; --skip: #f59e0b; --accent: #38bdf8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px; background: var(--bg); color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", Segoe UI, Roboto, sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+.sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+.cards { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 20px; min-width: 130px; }
+.card .n { font-size: 26px; font-weight: 600; }
+.card .t { color: var(--muted); font-size: 12px; }
+.card.pass .n { color: var(--pass); } .card.fail .n { color: var(--fail); }
+.card.skip .n { color: var(--skip); }
+h2 { font-size: 16px; margin: 26px 0 10px; padding-left: 9px; border-left: 3px solid var(--accent); }
+table { width: 100%; border-collapse: collapse; background: var(--card);
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 12px; font-size: 13px; vertical-align: top;
+  border-bottom: 1px solid var(--line); }
+th { background: #263449; color: #cbd5e1; font-weight: 600; font-size: 12px; }
+tr:last-child td { border-bottom: none; }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.PASS { background: rgba(34,197,94,.16); color: var(--pass); }
+.FAIL { background: rgba(239,68,68,.16); color: var(--fail); }
+.SKIP { background: rgba(245,158,11,.16); color: var(--skip); }
+.msg { color: var(--muted); }
+details { margin-top: 6px; }
+summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+pre { background: #0b1220; border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+  overflow-x: auto; font-size: 11.5px; color: #cbd5e1; }
+footer { color: var(--muted); font-size: 12px; margin-top: 28px; border-top: 1px solid var(--line);
+  padding-top: 12px; }
+</style></head><body><div class="wrap">
+<h1>以太网测试验证报告</h1>
+<div class="sub">生成时间 2026-01-01T00:00:00+08:00 · 执行主机 lab-server ·
+ Linux 6.8.0-101-generic / Python 3.12.3 · 总体结论：<b>通过</b></div>
+<div class="cards"><div class="card pass"><div class="n">27</div><div class="t">通过</div></div><div class="card fail"><div class="n">0</div><div class="t">失败</div></div><div class="card skip"><div class="n">0</div><div class="t">跳过</div></div><div class="card "><div class="n">27</div><div class="t">用例总数</div></div><div class="card "><div class="n">67.3s</div><div class="t">总耗时</div></div></div>
+<h2>L2 · 二层 Ethernet / 802.1Q</h2><table><thead><tr><th>结果</th><th>检查项</th><th>说明</th><th>结论</th><th>耗时</th></tr></thead><tbody><tr><td><span class="tag PASS">PASS</span></td><td><b>arp_resolution</b></td><td>VLAN 内 ARP 请求/应答</td><td class="msg">网关 10.10.10.1 解析成功<details><summary>详细数据</summary><pre>{
+  &quot;neighbour&quot;: &quot;10.10.10.1 dev eth0 lladdr de:7a:c8:3e:fe:16 REACHABLE&quot;
+}</pre></details></td><td>1.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>broadcast_domain</b></td><td>广播域边界（广播不跨 VLAN）</td><td class="msg">VLAN20 端口未出现 VLAN10 的广播帧（抓包 11 帧）<details><summary>详细数据</summary><pre>{
+  &quot;captured&quot;: 11,
+  &quot;leaked&quot;: 0
+}</pre></details></td><td>6.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>link_status</b></td><td>接入链路 UP 状态与地址配置</td><td class="msg">6 个接入主机链路正常<details><summary>详细数据</summary><pre>{
+  &quot;h1&quot;: &quot;eth0@if446       UP             10.10.10.11/24 fe80::c76:daff:fe23:3f5b/64&quot;,
+  &quot;h2&quot;: &quot;eth0@if448       UP             10.10.20.12/24 fe80::6004:baff:fea0:6298/64&quot;,
+  &quot;h3&quot;: &quot;eth0@if450       UP             10.10.30.13/24 fe80::68b2:4aff:fe55:f7f0/64&quot;,
+  &quot;h4&quot;: &quot;eth0.10@eth0     UP             10.10.10.14/24 fe80::6063:1aff:fea6:5327/64&quot;,
+  &quot;iso1&quot;: &quot;eth0@if454       UP             10.10.60.11/24 fe80::c0d5:4aff:fe8b:6abd/64&quot;,
+  &quot;iso2&quot;: &quot;eth0@if456       UP             10.10.60.12/24 fe80::ecd4:d8ff:fef4:8417/64&quot;
+}</pre></details></td><td>0.01s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>mac_learning</b></td><td>交换机 MAC 地址表学习</td><td class="msg">已学习 6 个主机的 MAC<details><summary>详细数据</summary><pre>{
+  &quot;h1&quot;: {
+    &quot;mac&quot;: &quot;0e:76:da:23:3f:5b&quot;,
+    &quot;learned&quot;: true
+  },
+  &quot;h2&quot;: {
+    &quot;mac&quot;: &quot;62:04:ba:a0:62:98&quot;,
+    &quot;learned&quot;: true
+  },
+  &quot;h3&quot;: {
+    &quot;mac&quot;: &quot;6a:b2:4a:55:f7:f0&quot;,
+    &quot;learned&quot;: true
+  },
+  &quot;h4&quot;: {
+    &quot;mac&quot;: &quot;62:63:1a:a6:53:27&quot;,
+    &quot;learned&quot;: true
+  },
+  &quot;iso1&quot;: {
+    &quot;mac&quot;: &quot;c2:d5:4a:8b:6a:bd&quot;,
+    &quot;learned&quot;: true
+  },
+  &quot;iso2&quot;: {
+    &quot;mac&quot;: &quot;ee:d4:d8:f4:84:17&quot;,
+    &quot;learned&quot;: true
+  }
+}</pre></details></td><td>0.03s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>port_state</b></td><td>交换机端口状态与转发能力</td><td class="msg">6 个接入口均处于转发状态<details><summary>详细数据</summary><pre>{
+  &quot;p-h1&quot;: &quot;&quot;,
+  &quot;p-h2&quot;: &quot;&quot;,
+  &quot;p-h3&quot;: &quot;&quot;,
+  &quot;p-h4&quot;: &quot;&quot;,
+  &quot;p-iso1&quot;: &quot;&quot;,
+  &quot;p-iso2&quot;: &quot;&quot;
+}</pre></details></td><td>0.00s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>stp_state</b></td><td>生成树协议状态</td><td class="msg">STP 已关闭（实验默认，拓扑无环路）<details><summary>详细数据</summary><pre>{
+  &quot;stp_state&quot;: 0,
+  &quot;raw&quot;: &quot;2: etl-br0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 2e:fe:4a:db:12:3f brd ff:ff:ff:ff:ff:ff promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 \n    bridge forward_delay 1500 hello_time 200 max_age 2000 ageing_time 30000 stp_state 0 priority 32768 vlan_filtering 1 vlan_protocol 802.1Q bridge_id 8000.2e:fe:4a:db:12:3f design&quot;
+}</pre></details></td><td>0.00s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>vlan_isolation</b></td><td>跨 VLAN 二层隔离（同网段不可达）</td><td class="msg">VLAN10 与 VLAN20 二层隔离生效<details><summary>详细数据</summary><pre>{
+  &quot;target&quot;: &quot;10.10.60.12&quot;,
+  &quot;ping_output&quot;: &quot;PING 10.10.60.12 (10.10.60.12) 56(84) bytes of data.\n\n--- 10.10.60.12 ping statistics ---\n2 packets transmitted, 0 received, 100% packet loss, time 1049ms&quot;
+}</pre></details></td><td>2.05s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>vlan_priority_pcp</b></td><td>802.1p 优先级（PCP）重写与透传</td><td class="msg">trunk 上 PCP 被重写为 [5]<details><summary>详细数据</summary><pre>{
+  &quot;pcps&quot;: [
+    5,
+    5,
+    5
+  ]
+}</pre></details></td><td>8.07s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>vlan_tag_vid</b></td><td>802.1Q 标签 VID 正确性</td><td class="msg">trunk 上观察到 VLAN [&#x27;10&#x27;, &#x27;20&#x27;, &#x27;30&#x27;] 的标签帧<details><summary>详细数据</summary><pre>{
+  &quot;vlan_counts&quot;: {
+    &quot;10&quot;: 4,
+    &quot;20&quot;: 6,
+    &quot;30&quot;: 6
+  }
+}</pre></details></td><td>8.03s</td></tr></tbody></table><h2>L3 · 三层 IP / 路由</h2><table><thead><tr><th>结果</th><th>检查项</th><th>说明</th><th>结论</th><th>耗时</th></tr></thead><tbody><tr><td><span class="tag PASS">PASS</span></td><td><b>default_route</b></td><td>默认路由与跨边界访问</td><td class="msg">h1 经默认路由可达外部网段 10.10.40.10<details><summary>详细数据</summary><pre>{
+  &quot;route&quot;: &quot;default via 10.10.10.1 dev eth0 \n10.10.10.0/24 dev eth0 proto kernel scope link src 10.10.10.11&quot;
+}</pre></details></td><td>3.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>forwarding_enabled</b></td><td>三层转发开关</td><td class="msg">路由器与防火墙均已开启 IP 转发<details><summary>详细数据</summary><pre>{
+  &quot;rt&quot;: &quot;1&quot;,
+  &quot;fw&quot;: &quot;1&quot;
+}</pre></details></td><td>0.01s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>gateway_reach</b></td><td>各 VLAN 网关可达性</td><td class="msg">4 个主机均可达本 VLAN 网关<details><summary>详细数据</summary><pre>{
+  &quot;h1&quot;: {
+    &quot;gateway&quot;: &quot;10.10.10.1&quot;,
+    &quot;rtt&quot;: 0.035
+  },
+  &quot;h2&quot;: {
+    &quot;gateway&quot;: &quot;10.10.20.1&quot;,
+    &quot;rtt&quot;: 0.046
+  },
+  &quot;h3&quot;: {
+    &quot;gateway&quot;: &quot;10.10.30.1&quot;,
+    &quot;rtt&quot;: 0.047
+  },
+  &quot;h4&quot;: {
+    &quot;gateway&quot;: &quot;10.10.10.1&quot;,
+    &quot;rtt&quot;: 0.043
+  }
+}</pre></details></td><td>8.18s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>inter_vlan_route</b></td><td>跨 VLAN 三层路由</td><td class="msg">h1 -&gt; h2 跨 VLAN 互通，RTT≈0.058ms<details><summary>详细数据</summary><pre>{
+  &quot;target&quot;: &quot;10.10.20.12&quot;,
+  &quot;rtt&quot;: 0.058,
+  &quot;loss&quot;: 0.0
+}</pre></details></td><td>3.07s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>mtu_consistency</b></td><td>MTU 一致性</td><td class="msg">8 个接口 MTU 均为 1500<details><summary>详细数据</summary><pre>{
+  &quot;h1/eth0&quot;: 1500,
+  &quot;h2/eth0&quot;: 1500,
+  &quot;h3/eth0&quot;: 1500,
+  &quot;h4/eth0.10&quot;: 1500,
+  &quot;rt/rt-v10&quot;: 1500,
+  &quot;fw/fw0&quot;: 1500,
+  &quot;srv/eth0&quot;: 1500,
+  &quot;ext/eth0&quot;: 1500
+}</pre></details></td><td>0.02s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>path_hop_count</b></td><td>到目标网络的路径跳数</td><td class="msg">到 10.10.40.10 共 3 跳，第一跳为网关 10.10.10.1<details><summary>详细数据</summary><pre>{
+  &quot;hops&quot;: [
+    {
+      &quot;ttl&quot;: 1,
+      &quot;hop&quot;: &quot;10.10.10.1&quot;,
+      &quot;type&quot;: &quot;exceeded&quot;
+    },
+    {
+      &quot;ttl&quot;: 2,
+      &quot;hop&quot;: &quot;10.10.99.2&quot;,
+      &quot;type&quot;: &quot;exceeded&quot;
+    },
+    {
+      &quot;ttl&quot;: 3,
+      &quot;hop&quot;: &quot;10.10.40.10&quot;,
+      &quot;type&quot;: &quot;reachable&quot;
+    }
+  ]
+}</pre></details></td><td>0.01s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>router_arp_table</b></td><td>路由器 ARP 表项</td><td class="msg">路由器 ARP 表有 5 条有效表项<details><summary>详细数据</summary><pre>{
+  &quot;entries&quot;: [
+    &quot;10.10.20.12 dev rt-v20 lladdr 62:04:ba:a0:62:98 REACHABLE&quot;,
+    &quot;10.10.99.2 dev rt1 lladdr ae:23:d9:2b:b3:58 REACHABLE&quot;,
+    &quot;10.10.30.13 dev rt-v30 lladdr 6a:b2:4a:55:f7:f0 REACHABLE&quot;,
+    &quot;10.10.10.14 dev rt-v10 lladdr 62:63:1a:a6:53:27 REACHABLE&quot;,
+    &quot;10.10.10.11 dev rt-v10 lladdr 0e:76:da:23:3f:5b REACHABLE&quot;
+  ]
+}</pre></details></td><td>0.01s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>static_route</b></td><td>静态路由下发与生效</td><td class="msg">静态路由 10.10.50.0/24 via 10.10.10.1 生效并可达 10.10.50.10<details><summary>详细数据</summary><pre>{
+  &quot;route_table&quot;: &quot;default via 10.10.10.1 dev eth0 \n10.10.10.0/24 dev eth0 proto kernel scope link src 10.10.10.11 \n10.10.50.0/24 via 10.10.10.1 dev eth0&quot;
+}</pre></details></td><td>2.07s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>ttl_decrement</b></td><td>TTL 逐跳递减</td><td class="msg">请求 TTL=64 → 应答 TTL=63（经 1 跳）<details><summary>详细数据</summary><pre>{
+  &quot;request&quot;: [
+    &quot;10.10.10.11&quot;,
+    &quot;10.10.20.12&quot;,
+    64,
+    false
+  ],
+  &quot;reply&quot;: [
+    &quot;10.10.20.12&quot;,
+    &quot;10.10.10.11&quot;,
+    63,
+    true
+  ]
+}</pre></details></td><td>8.02s</td></tr></tbody></table><h2>L4 · 四层 TCP / UDP / NAT</h2><table><thead><tr><th>结果</th><th>检查项</th><th>说明</th><th>结论</th><th>耗时</th></tr></thead><tbody><tr><td><span class="tag PASS">PASS</span></td><td><b>closed_port_refused</b></td><td>关闭端口应返回连接拒绝</td><td class="msg">10.10.50.10:9999 正确返回连接拒绝<details><summary>详细数据</summary><pre>{
+  &quot;error&quot;: &quot;connection refused&quot;
+}</pre></details></td><td>0.05s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>conntrack_state</b></td><td>连接跟踪状态</td><td class="msg">连接跟踪表项 1 条，状态 [&#x27;TIME_WAIT&#x27;]<details><summary>详细数据</summary><pre>{
+  &quot;entries&quot;: [
+    &quot;tcp      6 119 TIME_WAIT src=10.10.10.11 dst=10.10.50.10 sport=58094 dport=8080 src=10.10.50.10 dst=10.10.50.1 sport=8080 dport=58094 [ASSURED] mark=0 use=1&quot;
+  ]
+}</pre></details></td><td>1.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>nat_dnat_portforward</b></td><td>DNAT 端口映射</td><td class="msg">10.10.40.1:8443 已映射到 10.10.50.10:8080<details><summary>详细数据</summary><pre>{
+  &quot;status&quot;: &quot;HTTP/1.1 200 OK&quot;
+}</pre></details></td><td>0.07s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>nat_snat</b></td><td>SNAT 源地址转换</td><td class="msg">DMZ 侧观察到 NAT 后的源地址<details><summary>详细数据</summary><pre>{
+  &quot;body&quot;: &quot;ethlab-http-ok\npeer=10.10.50.1\npeer_port=58100&quot;
+}</pre></details></td><td>0.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>policy_allow</b></td><td>防火墙策略放行（允许的业务端口）</td><td class="msg">10.10.50.10:9001 正常放行</td><td>1.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>policy_block</b></td><td>防火墙策略阻断（telnet/23）</td><td class="msg">10.10.50.10:23 被防火墙策略丢弃（连接超时）<details><summary>详细数据</summary><pre>{
+  &quot;error&quot;: &quot;timeout&quot;
+}</pre></details></td><td>4.06s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>tcp_connect</b></td><td>TCP 连接建立</td><td class="msg">10.10.50.10:8080 连接建立成功（耗时 0.0002s）<details><summary>详细数据</summary><pre>{
+  &quot;target&quot;: &quot;10.10.50.10:8080&quot;,
+  &quot;banner&quot;: &quot;&quot;
+}</pre></details></td><td>1.07s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>tcp_handshake</b></td><td>TCP 三次握手（抓包验证）</td><td class="msg">握手完整：SYN → SYN/ACK → ACK（共 6 个报文）<details><summary>详细数据</summary><pre>{
+  &quot;segments&quot;: [
+    &quot;41350-&gt;8080 SYN&quot;,
+    &quot;8080-&gt;41350 SYN,ACK&quot;,
+    &quot;41350-&gt;8080 ACK&quot;,
+    &quot;41350-&gt;8080 ACK,FIN&quot;,
+    &quot;8080-&gt;41350 ACK,FIN&quot;,
+    &quot;41350-&gt;8080 ACK&quot;
+  ]
+}</pre></details></td><td>10.03s</td></tr><tr><td><span class="tag PASS">PASS</span></td><td><b>udp_echo</b></td><td>UDP 请求/应答</td><td class="msg">10.10.50.10:9000 UDP 回显正常<details><summary>详细数据</summary><pre>{
+  &quot;response&quot;: &quot;UDPECHO:ethlab-udp&quot;
+}</pre></details></td><td>0.05s</td></tr></tbody></table>
+<footer>由 ethlab（以太网测试验证环境）生成 · 报告仅包含本机实验数据</footer>
+</div></body></html>

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ethlab"
+version = "1.0.0"
+description = "以太网测试验证环境：二层/三层/四层可重复验证的独立网络实验台"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "ethlab" }]
+keywords = ["ethernet", "vlan", "netns", "nftables", "network-test", "layer2", "layer3", "layer4"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: System :: Networking",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+ethlab = "ethlab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/eaglell/ethernet-test-env"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: 需要已部署的实验环境（需要 root 与 network namespace 支持）",
+]
