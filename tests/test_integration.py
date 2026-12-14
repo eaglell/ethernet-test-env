@@ -22,7 +22,8 @@ def _deployed() -> bool:
     if shutil.which("ip") is None:
         return False
     namespaces = ex.out_lines(["ip", "netns", "list"])
-    return "etl-sw" in namespaces
+    # `ip netns list` 输出形如 "etl-sw (id: 10)"，需要前缀匹配
+    return any(line.split()[0] == "etl-sw" for line in namespaces if line.strip())
 
 
 pytestmark = pytest.mark.integration

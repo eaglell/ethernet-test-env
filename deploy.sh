@@ -33,7 +33,8 @@ for arg in "$@"; do
   esac
 done
 
-[[ $EUID -eq 0 ]] || SUDO="sudo" || SUDO=""
+SUDO=""
+[[ $EUID -eq 0 ]] || SUDO="sudo"
 $SUDO true 2>/dev/null || die "需要 root 权限（或可用的 sudo）"
 
 # ---------------------------------------------------------------- 卸载 ---- #
