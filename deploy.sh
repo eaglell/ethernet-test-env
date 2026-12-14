@@ -65,10 +65,13 @@ log "安装到 $PREFIX ..."
 $SUDO rm -rf "$PREFIX"
 $SUDO mkdir -p "$PREFIX"
 $SUDO cp -r "$REPO_DIR/src" "$PREFIX/src"
+$SUDO cp -r "$REPO_DIR/tests" "$PREFIX/tests"
 $SUDO cp "$REPO_DIR/pyproject.toml" "$REPO_DIR/README.md" "$PREFIX/" 2>/dev/null || true
 $SUDO python3 -m venv "$PREFIX/venv"
 $SUDO "$PREFIX/venv/bin/pip" install --quiet --upgrade pip setuptools wheel
 $SUDO "$PREFIX/venv/bin/pip" install --quiet "$PREFIX"
+# 服务器侧验证所需（单元测试 / 集成测试）
+$SUDO "$PREFIX/venv/bin/pip" install --quiet pytest
 $SUDO ln -sf "$PREFIX/venv/bin/ethlab" /usr/local/bin/ethlab
 log "安装完成：$(command -v ethlab)"
 
@@ -119,6 +122,10 @@ $(log "部署完成")
     ethlab test --html r.html  指定 HTML 报告路径
     ethlab exec --ns etl-h1 -- ip addr   进入命名空间排查
     ethlab down                拆除实验环境
+
+  服务器端全量验证（语法检查 + 离线单测 + 集成测试 + 功能用例）：
+    bash scripts/verify.sh            # 在源码目录下执行
+    sudo $PREFIX/venv/bin/python -m pytest $PREFIX/tests -m "not integration" -q
 
   报告默认输出目录: ${TMPDIR:-/tmp}/ethlab/
 EOF

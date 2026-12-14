@@ -32,13 +32,17 @@
 - 新增用例必须给出明确的失败诊断信息（包含实际观察值），不得只写 "assert" 失败。
 - 断言优先使用**抓包/查表得到的真实数据**，不要只依赖命令返回码。
 
-## 构建与验证命令
+## 构建与验证命令（**一律在实验服务器上执行**）
 
-- 离线单测（Mac / 任意机器）：`make unit`
-- 语法与静态检查：`make lint`
-- 服务器一键部署：`make deploy`
-- 服务器全量用例：`ssh <host> 'sudo ethlab test'`
-- 本地→服务器同步：`./scripts/sync.sh`（读 `configs/lab.env`）
+> 本机（Mac）只做工程文件备份/编辑/同步：**不安装依赖、不运行测试、不产生运行产物**。
+> 服务器坏了重装系统即可，本地环境必须零污染。
+
+- 服务器全量验证（语法 → 离线单测 → 集成测试 → 功能用例）：`bash scripts/verify.sh`
+- 服务器功能用例：`sudo ethlab test`
+- 服务器离线单测：`sudo /opt/ethlab/venv/bin/python -m pytest tests -m "not integration" -q`
+- 服务器集成测试：`sudo /opt/ethlab/venv/bin/python -m pytest tests -m "integration" -q`
+- 服务器一键部署：`bash deploy.sh`
+- 本机仅允许：`bash scripts/sync.sh`（同步）与 `make lint`（只读语法检查，不写字节码）
 
 ## 变更纪律
 

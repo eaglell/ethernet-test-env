@@ -76,7 +76,26 @@ sudo ethlab test --html artifacts/ethlab-report.html --json artifacts/ethlab-rep
 
 ---
 
-## 四、常见问题
+## 四、服务器端全量验证
+
+所有验证、配置检查与测试**都在实验服务器上执行**（本机只做工程文件备份与同步）。
+
+```bash
+# 一条命令跑完整链路：语法检查 → 离线单测 → 部署拓扑 → 集成测试 → 27 条功能用例
+bash scripts/verify.sh
+
+# 分步执行
+sudo /opt/ethlab/venv/bin/python -m compileall -q src tests          # 语法
+sudo /opt/ethlab/venv/bin/python -m pytest tests -m "not integration" -q  # 离线单测
+sudo /opt/ethlab/venv/bin/python -m pytest tests -m "integration" -q      # 集成测试
+sudo ethlab test                                                      # 功能用例
+```
+
+`scripts/verify.sh` 会自动完成拓扑部署与服务启动，并在任一环节失败时以非零码退出，便于接入 CI。
+
+---
+
+## 五、常见问题
 
 | 现象 | 原因与处理 |
 |---|---|
@@ -104,7 +123,7 @@ sudo ip netns exec etl-h1 tcpdump -i eth0 -nn -e icmp
 
 ---
 
-## 五、定制与二次开发
+## 六、定制与二次开发
 
 | 需求 | 操作 |
 |---|---|
@@ -112,5 +131,10 @@ sudo ip netns exec etl-h1 tcpdump -i eth0 -nn -e icmp
 | 加用例 | 在 `src/ethlab/checks/l2.py`/`l3.py`/`l4.py` 中 `@registry.check(...)` 注册 |
 | 改防火墙策略 | 编辑 `src/ethlab/firewall.py` 的 `ruleset()` |
 | 加测试服务/端口 | 编辑 `src/ethlab/services.py` 的 `SERVICES` 表 |
-| 离线自测 | `make unit`（无需 root，可在 Mac 上运行） |
-| 集成测试 | `pytest tests -m integration`（需要已部署的 Linux 环境） |
+| 同步到服务器 | 本机 `bash scripts/sync.sh`（读 `configs/lab.env`） |
+| 全量验证 | 服务器 `bash scripts/verify.sh` |
+| 离线单测 | 服务器 `sudo /opt/ethlab/venv/bin/python -m pytest tests -m "not integration" -q` |
+| 集成测试 | 服务器 `sudo /opt/ethlab/venv/bin/python -m pytest tests -m "integration" -q`（需已部署环境） |
+
+> 本机（Mac）不安装依赖、不运行测试，仅执行 `scripts/sync.sh`（文件同步）与 `make lint`
+> （只读语法检查，不写字节码），确保本地环境零污染。

@@ -1,5 +1,9 @@
 name: CI
 
+# 说明：功能验证与全部测试用例均在**实验服务器**上执行（见 scripts/verify.sh）。
+# 本工作流只在 GitHub 托管的临时 runner 上做**只读静态检查**，
+# 既不依赖也不污染任何本地开发机环境。
+
 on:
   push:
     branches: [main, master, "eaglell/*"]
@@ -7,31 +11,18 @@ on:
     branches: [main, master]
 
 jobs:
-  unit:
-    name: 离线单元测试（无需 root）
+  static:
+    name: 静态检查（语法 / 模板 / 脱敏）
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
-      - name: 安装 Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: 安装依赖
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          python-version: "3.12"
 
       - name: 语法检查
         run: python -m compileall -q src tests
-
-      - name: 运行离线单元测试
-        run: pytest tests -m "not integration" -q
 
       - name: 校验配置文件模板
         run: |
@@ -41,3 +32,9 @@ jobs:
           assert data["vlans"] and data["hosts"], "模板内容缺失"
           print("configs/lab.json.example 校验通过")
           PY
+
+      - name: 脱敏检查（禁止入库真实主机/账号/密码）
+        run: |
+          ! grep -rInE "119\.91\.|Aitoy|password *= *[^$]" --include="*" . \
+            --exclude-dir=.git --exclude-dir=.github \
+            || (echo "检测到疑似真实环境信息，请确认后再提交" && exit 1)

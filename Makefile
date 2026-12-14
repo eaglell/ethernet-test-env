@@ -1,22 +1,48 @@
-# 以太网测试验证环境 —— 常用操作
+# 以太网测试验证环境 —— 操作入口
 #
-#   make deploy      在目标服务器上一键部署
-#   make up/down     本地（已安装 ethlab 时）部署/拆除拓扑
-#   make test        执行全部用例并生成报告
-#   make unit        只跑不依赖 root 的单元测试
+# 重要分工：
+#   * 本机（Mac）只做"工程文件备份/编辑/同步"，**不安装依赖、不运行测试**；
+#   * 所有安装、配置、验证、测试都在**实验服务器**上执行。
+#
+# 本机可用目标（只读写文件 / 走 SSH）：
+#   make sync      同步工程文件到服务器并部署
+#   make verify    在服务器上执行全量验证（语法→单测→集成→功能用例）
+#   make lint      仅做本地语法检查（不写任何字节码文件）
+#
+# 以下目标需在服务器上执行（或先 SSH 登录服务器再 make）：
+#   make deploy / up / down / status / test / test-l2 / test-l3 / test-l4 / report
 
-PY      ?= python3
-PREFIX  ?= /opt/ethlab
-ETHLAB  ?= $(PREFIX)/venv/bin/ethlab
-SUDO    ?= sudo
+SHELL  := /bin/bash
+PY     ?= python3
+PREFIX ?= /opt/ethlab
+ETHLAB ?= $(PREFIX)/venv/bin/ethlab
+SUDO   ?= sudo
+HOST   ?= $(shell sed -n 's/^ETHLAB_SSH_HOST=//p' configs/lab.env 2>/dev/null)
 
-.PHONY: help deploy up down status test test-l2 test-l3 test-l4 report unit lint clean uninstall
+.PHONY: help sync verify lint deploy uninstall up down status test test-l2 test-l3 test-l4 report unit
 
 help:
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
+	@echo "本机（Mac）仅做工程文件备份与同步："
+	@grep -E '^(sync|verify|lint):.*?## .*$$' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "服务器侧命令（SSH 登录服务器后执行）："
+	@grep -E '^(deploy|uninstall|up|down|status|test|test-l2|test-l3|test-l4|report|unit):.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-deploy:            ## 在服务器上一键部署（依赖安装 + 安装 + 部署拓扑）
+# ---------------- 本机（Mac）侧：只做文件同步与静态检查 ---------------- #
+sync:              ## 同步工程文件到实验服务器（读 configs/lab.env）
+	bash scripts/sync.sh
+
+verify:            ## 在服务器上执行全量验证（语法→单测→集成→功能用例）
+	@test -n "$(HOST)" || { echo "未找到目标主机，请先配置 configs/lab.env"; exit 1; }
+	ssh $(HOST) 'bash /tmp/ethlab-src/scripts/verify.sh /tmp/ethlab-src'
+
+lint:              ## 本地静态检查（只读：语法/模板/脱敏，不写任何文件）
+	@PYTHONDONTWRITEBYTECODE=1 $(PY) scripts/lint.py
+
+# ---------------- 服务器侧命令 ---------------- #
+deploy:            ## 一键部署（依赖安装 + 安装 + 部署拓扑 + 自启动）
 	bash deploy.sh
 
 uninstall:         ## 卸载并清除全部资源
@@ -46,13 +72,5 @@ test-l4:           ## 只执行四层用例
 report:            ## 生成 HTML 报告到 ./report.html
 	$(SUDO) $(ETHLAB) test --html report.html --json report.json
 
-unit:              ## 运行不依赖 root 的单元测试
-	$(PY) -m pytest tests -m "not integration" -q
-
-lint:              ## 语法检查与静态检查
-	$(PY) -m compileall -q src tests
-	@command -v ruff >/dev/null && ruff check src tests || echo "(未安装 ruff，跳过)"
-
-clean:             ## 清理本地构建产物
-	rm -rf build dist src/*.egg-info .pytest_cache report.html report.json
-	find . -name '__pycache__' -type d -prune -exec rm -rf {} +
+unit:              ## 服务器上跑离线单元测试（不需要 root）
+	$(PREFIX)/venv/bin/python -m pytest tests -m "not integration" -q

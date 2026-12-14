@@ -88,7 +88,7 @@ sudo ./deploy.sh
 ./deploy.sh --uninstall   # 彻底卸载（拆环境 + 删安装目录）
 ```
 
-### 3.2 日常使用
+### 3.2 日常使用（服务器上执行）
 
 ```bash
 ethlab up                 # 部署实验拓扑（幂等）
@@ -165,7 +165,7 @@ sudo systemctl status ethlab
 ```text
 .
 ├── deploy.sh                  # 一键部署脚本（依赖安装 + 安装 + 部署 + 自启动）
-├── Makefile                   # 常用操作封装
+├── Makefile                   # 常用操作封装（本机侧只做同步/静态检查）
 ├── pyproject.toml             # Python 包定义（ethlab 命令行入口）
 ├── configs/
 │   ├── lab.json.example       # 拓扑覆盖模板（网段/VLAN/主机）
@@ -175,7 +175,9 @@ sudo systemctl status ethlab
 │   ├── CHECKS.md              # 用例清单与断言说明
 │   ├── USAGE.md               # 使用手册与排障
 │   └── sample-report.html     # 示例报告
-├── scripts/sync.sh            # 本地 → 服务器 一键同步（读 configs/lab.env）
+├── scripts/
+│   ├── sync.sh                # 本地 → 服务器 一键同步（读 configs/lab.env）
+│   └── verify.sh              # 服务器端全量验证（语法→单测→集成→功能用例）
 ├── src/ethlab/
 │   ├── cli.py                 # 命令行入口
 │   ├── config.py              # 拓扑声明 + JSON 覆盖
@@ -186,22 +188,45 @@ sudo systemctl status ethlab
 │   ├── pcap.py                # 纯 Python pcap / 802.1Q / ICMP / TCP 解析
 │   ├── runner.py              # 用例执行器
 │   └── report.py              # JSON / HTML 报告
-└── tests/                     # pytest 单元测试 + 集成测试
+└── tests/                     # pytest 单元测试 + 集成测试（均在服务器执行）
 ```
 
 ---
 
-## 七、本地（Mac）备份用法
+## 七、本地（Mac）使用边界：只做工程文件备份
 
-Mac 侧不跑 netns（macOS 不支持），但可以：
+> **约定：Mac 侧不安装任何依赖、不运行任何测试、不生成任何运行产物。**
+> 依赖安装、拓扑部署、配置验证、功能测试全部在**实验服务器**上完成
+> （服务器坏了重装系统即可，本机环境零污染）。
+
+本机只做两件事：
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest tests -m "not integration" -q   # 22 条离线单元测试
+# 1) 同步工程文件到服务器（目标信息取自不入库的 configs/lab.env）
+bash scripts/sync.sh
+
+# 2) 纯文件级检查（不写字节码、不产生缓存）
+make lint
 ```
 
-离线单元测试覆盖：拓扑配置一致性、pcap/802.1Q/ICMP/TCP 解析、报告生成、用例执行器异常处理。
-集成用例（`-m integration`）需要在 Linux 上部署好实验环境后运行。
+服务器侧的完整验证链路（**所有验证都在这里跑**）：
+
+```bash
+# 在服务器上，一条命令跑完：语法检查 → 离线单测 → 集成测试 → 27 条功能用例
+bash scripts/verify.sh
+
+# 或分步执行
+sudo $PREFIX/venv/bin/python -m pytest tests -m "not integration" -q   # 离线单测
+sudo $PREFIX/venv/bin/python -m pytest tests -m "integration" -q       # 集成测试
+sudo ethlab test                                                      # 功能用例
+```
+
+说明：
+
+- `tests/` 中的**离线单元测试**（拓扑配置一致性、pcap/802.1Q/ICMP/TCP 解析、报告生成、
+  执行器容错）同样在服务器上执行，只是它们不依赖 root、不依赖已部署环境；
+- `tests/test_integration.py` 需要已部署的实验环境，由 `scripts/verify.sh` 自动准备；
+- 抓包文件、报告、服务日志统一落在服务器 `${TMPDIR:-/tmp}/ethlab/`，不进入版本库。
 
 ---
 
