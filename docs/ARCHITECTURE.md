@@ -19,10 +19,11 @@ netns 中，veth 对的两端分别落在两个 netns，不存在任何一端留
 
 ```text
 宿主机命名空间
- └── netns etl-sw   : bridge etl-br0 + p-h1..p-h4/p-iso1/p-iso2/p-rt
+ └── netns etl-sw   : bridge etl-br0 + p-h1..p-h4/p-iso1/p-iso2/p-dual/p-dualsub/p-rt
  └── netns etl-rt   : rt0(trunk) + rt-v10/rt-v20/rt-v30(SVI) + rt1(互联)
  └── netns etl-fw   : fw0(互联) + fw1(DMZ) + fw2(外部) + nftables 规则
  └── netns etl-h1..h4, etl-iso1/2 : eth0（h4 另有 eth0.10/.20/.30）
+ └── netns etl-dual, etl-dualsub : eth0 + eth0.10（单子接口双 IP / 跨网段双 IP）
  └── netns etl-srv  : eth0 + 测试服务进程
  └── netns etl-ext  : eth0
 ```
@@ -41,12 +42,19 @@ netns 中，veth 对的两端分别落在两个 netns，不存在任何一端留
 | 10.10.30.0/24 | VLAN30 访客网 | `etl-rt` 10.10.30.1 | h3(.13)、h4(.14) |
 | 10.10.60.0/24 | 跨 VLAN 同网段对照组 | 无 | iso1(.11)、iso2(.12) |
 | 10.10.10.0/24（双 IP 主机） | 单子接口双 IP 验证 | `etl-rt` 10.10.10.1 | dual：eth0.10 上 .21/.22 |
+| 10.10.10.0/24 + 10.10.30.0/24（跨网段双 IP 主机） | 单子接口跨网段双 IP 验证 | `etl-rt` 10.10.10.1 | dualsub：eth0.10 上 .31（V10 网段）+ .31（V30 网段） |
 | 10.10.99.0/30 | 路由 ↔ 防火墙互联 | — | rt1 10.10.99.1 / fw0 10.10.99.2 |
 | 10.10.50.0/24 | DMZ | `etl-fw` 10.10.50.1 | srv 10.10.50.10 |
 | 10.10.40.0/24 | 外部网段 | `etl-fw` 10.10.40.1 | ext 10.10.40.10 |
 
 `10.10.60.0/24` 是**故意**设计成"同网段、不同 VLAN"：iso1/iso2 地址同段但分属 VLAN10/20，
 二层 ARP 必然失败，从而可以纯净地验证 VLAN 隔离（若使用不同网段，则会经由路由器绕行，测不到隔离）。
+
+`dualsub` 同样采用"故意不匹配"的设计：它的第二个地址 `10.10.30.31/24` 属于 **VLAN30** 的网段，
+却挂在 **VLAN10** 的子接口 `eth0.10` 上。这样内核会照常生成 `10.10.30.0/24` 的直连路由、
+也会用该地址做源地址发 ARP，但二层广播域对不上，从而复现"路由表看着正常、实际不可达"
+这类最常见的跨网段误配。两个地址分属不同网段时，内核**不会**把第二个标记为 `secondary`
+（同网段时才会），因此不能用 `secondary` 判断地址优先级。
 
 ---
 
@@ -55,7 +63,7 @@ netns 中，veth 对的两端分别落在两个 netns，不存在任何一端留
 - **bridge**：`etl-br0`，开启 `vlan_filtering 1`（必须，否则 access/trunk 口的标签处理不正确）。
 - **access 口**（`p-h1/p-h2/p-h3/p-iso1/p-iso2`）：`vid=N pvid untagged`，并 `bridge vlan del vid 1`
   移除内核默认加入的 VLAN 1 成员，避免跨 VLAN 泄漏。
-- **trunk 口**（`p-h4` 接主机、`p-rt` 接路由器）：按 VLAN 逐个 `bridge vlan add`（tagged）。
+- **trunk 口**（`p-h4` 接主机、`p-dual`/`p-dualsub` 接双 IP 主机、`p-rt` 接路由器）：按 VLAN 逐个 `bridge vlan add`（tagged）。
 - **STP**：默认关闭（`stp_state 0`），保证端口立即进入转发状态、测试可重复；
   `--stp` 可开启（`forward_delay 4`），此时端口需等待收敛。
 

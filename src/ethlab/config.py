@@ -204,6 +204,13 @@ DEFAULT_TOPOLOGY = Topology(
              ip="10.10.10.21/24", trunk=True, trunk_vlans=(10,),
              trunk_ips=((10, "10.10.10.21/24"), (10, "10.10.10.22/24")),
              gateway="10.10.10.1"),
+        # 单网卡 + 单 VLAN 子接口 + 两个**不同网段**的 IP：
+        # 第二个地址属于 VLAN30 的网段，但承载它的子接口仍是 VLAN10 —— 用于暴露
+        # "IP 网段与二层广播域不匹配"造成的跨网段不可达问题
+        Host(suffix="dualsub", role="dual-IP across two subnets on one sub-interface",
+             vlan=10, ip="10.10.10.31/24", trunk=True, trunk_vlans=(10,),
+             trunk_ips=((10, "10.10.10.31/24"), (10, "10.10.30.31/24")),
+             gateway="10.10.10.1"),
     ),
     router=Router(),
     firewall=Firewall(),

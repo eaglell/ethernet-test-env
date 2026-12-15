@@ -40,9 +40,15 @@ def link_status(ctx: Context) -> CheckResult:
 
 @registry.check("L2", "mac_learning", "交换机 MAC 地址表学习")
 def mac_learning(ctx: Context) -> CheckResult:
-    """交换机应学习到各接入主机的源 MAC。"""
+    """交换机应学习到各接入主机的源 MAC。
+
+    为了让交换机真正学到 MAC，必须让主机**发出**帧：
+    ping 自己的地址不会出网（走本地路由），因此这里额外 ping 一次网关。
+    """
     for host in ctx.topo.hosts:
         ctx.ping(host.suffix, host.address, count=1, timeout=1)
+        if host.gateway:
+            ctx.ping(host.suffix, host.gateway, count=1, timeout=1)
     fdb = ctx.run(["bridge", "fdb", "show", "br", BRIDGE], ns=_switch(ctx)).stdout
     details: dict = {}
     missing: list[str] = []

@@ -11,9 +11,9 @@
 
 | 层次 | 验证对象 | 典型用例 |
 |---|---|---|
-| **二层** | 链路状态、MAC 学习、ARP 解析、VLAN 隔离与广播域边界、802.1Q VID、802.1p PCP、端口状态、生成树、双 IP 的 ARP 行为 | 11 条 |
-| **三层** | 网关可达、跨 VLAN 路由、默认路由、TTL 逐跳递减、路径跳数、ARP 表、转发开关、静态路由、MTU、单子接口双 IP 源地址选择 | 15 条 |
-| **四层** | TCP 连接与三次握手、UDP 收发、防火墙策略（阻断/放行）、SNAT、DNAT 端口映射、连接跟踪、关闭端口、多 IP 服务绑定语义 | 10 条 |
+| **二层** | 链路状态、MAC 学习、ARP 解析、VLAN 隔离与广播域边界、802.1Q VID、802.1p PCP、端口状态、生成树、双 IP 的 ARP 行为、跨网段 ARP 与广播域边界 | 13 条 |
+| **三层** | 网关可达、跨 VLAN 路由、默认路由、TTL 逐跳递减、路径跳数、ARP 表、转发开关、静态路由、MTU、单子接口双 IP 源地址选择、跨网段双 IP 的路由与可达性 | 19 条 |
+| **四层** | TCP 连接与三次握手、UDP 收发、防火墙策略（阻断/放行）、SNAT、DNAT 端口映射、连接跟踪、关闭端口、多 IP 服务绑定语义 | 11 条 |
 
 **核心特性**
 
@@ -32,6 +32,7 @@
             ┌──────────── etl-sw（二层交换机 bridge etl-br0，VLAN 10/20/30）────────────┐
             │  p-h1(V10)   p-h2(V20)   p-h3(V30)   p-h4(trunk)   p-iso1(V10) p-iso2(V20)│
             │  p-dual(V10，单子接口双 IP 10.10.10.21/.22)                                │
+            │  p-dualsub(V10，子接口上双网段 10.10.10.31 + 10.10.30.31)                │
             │                              p-rt（802.1Q trunk）                          │
             └───────────────────────────────┬────────────────────────────────────────────┘
                                             │  trunk
@@ -61,6 +62,7 @@
 | 防火墙 | `etl-fw` | `10.10.99.2/30` `10.10.50.1` `10.10.40.1` | nftables filter/NAT/DNAT |
 | 接入主机 | `etl-h1..h4` `etl-iso1/2` | `10.10.10.11` … | h4 为 trunk 口，iso1/iso2 为同网段跨 VLAN 对照组 |
 | 双 IP 主机 | `etl-dual` | `eth0.10` 上 `10.10.10.21/24` + `10.10.10.22/24` | 单网卡单 VLAN 子接口双 IP 行为验证 |
+| 跨网段双 IP 主机 | `etl-dualsub` | `eth0.10` 上 `10.10.10.31/24` + `10.10.30.31/24` | 第二个 IP 属另一网段：二层域与 IP 网段不匹配的验证 |
 | DMZ 服务器 | `etl-srv` | `10.10.50.10` | HTTP/TCP/UDP 测试服务 |
 | 外部对端 | `etl-ext` | `10.10.40.10` | 模拟外部网络 |
 
@@ -96,7 +98,7 @@ sudo ./deploy.sh
 ethlab up                 # 部署实验拓扑（幂等）
 ethlab services start     # 启动 DMZ 测试服务
 ethlab status             # 查看环境状态
-ethlab test               # 执行全部 36 条用例，输出 JSON + HTML 报告
+ethlab test               # 执行全部 43 条用例，输出 JSON + HTML 报告
 ethlab test --layers L2   # 只跑二层
 ethlab test --names vlan_isolation,inter_vlan_route
 ethlab test --html report.html --json report.json
@@ -132,6 +134,8 @@ sudo systemctl status ethlab
 | L2 | `stp_state` | 生成树协议状态 |
 | L2 | `dual_ip_arp_reply` | 双 IP 的 ARP 应答与 MAC 一致性 |
 | L2 | `dual_ip_arp_request_source` | 主动 ARP 请求的源地址选择（固定为首选地址） |
+| L2 | `dual_subnet_arp_source` | 跨网段 ARP 请求的源地址与 VLAN 标签 |
+| L2 | `dual_subnet_broadcast_boundary` | 跨网段广播不进入目标 VLAN 广播域 |
 | L3 | `gateway_reach` | 各 VLAN 网关可达性 |
 | L3 | `inter_vlan_route` | 跨 VLAN 三层路由 |
 | L3 | `default_route` | 默认路由与跨边界访问 |
@@ -147,6 +151,10 @@ sudo systemctl status ethlab
 | L3 | `dual_ip_cross_vlan_route` | 双 IP 的跨 VLAN 路由可达性 |
 | L3 | `dual_ip_src_select_fix` | 让出站使用指定源地址的修正方法（route src） |
 | L3 | `dual_ip_mask_trap` | 第二个 IP 换网段的掩码/网关陷阱 |
+| L3 | `dual_subnet_connected_routes` | 同一子接口上并存两条直连路由 |
+| L3 | `dual_subnet_source_selection` | 源地址按目的网段选择 |
+| L3 | `dual_subnet_unreachable` | 二层域不匹配导致的跨网段不可达（双向） |
+| L3 | `dual_subnet_mask_trap` | 第二个 IP 掩码写错的陷阱（源地址漂移） |
 | L4 | `tcp_connect` | TCP 连接建立 |
 | L4 | `tcp_handshake` | 三次握手（SYN→SYN/ACK→ACK 序号连续性） |
 | L4 | `udp_echo` | UDP 请求/应答 |
@@ -157,6 +165,7 @@ sudo systemctl status ethlab
 | L4 | `conntrack_state` | 连接跟踪表项与 NAT 转换 |
 | L4 | `closed_port_refused` | 关闭端口返回 RST |
 | L4 | `dual_ip_bind_semantics` | 多 IP 主机的服务绑定语义（具体 IP vs 0.0.0.0） |
+| L4 | `dual_subnet_bind_semantics` | 跨网段 IP 上的服务绑定语义 |
 
 ---
 
@@ -223,7 +232,7 @@ make lint
 服务器侧的完整验证链路（**所有验证都在这里跑**）：
 
 ```bash
-# 在服务器上，一条命令跑完：语法检查 → 离线单测 → 集成测试 → 36 条功能用例
+# 在服务器上，一条命令跑完：语法检查 → 离线单测 → 集成测试 → 43 条功能用例
 bash scripts/verify.sh
 
 # 或分步执行

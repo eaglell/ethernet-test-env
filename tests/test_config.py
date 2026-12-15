@@ -94,3 +94,26 @@ def test_access_hosts_are_referenced():
         for suffix in vlan.access_hosts:
             host = DEFAULT_TOPOLOGY.host(suffix)
             assert host.vlan == vlan.vid, f"{suffix} 的 VLAN 与 access 口声明不一致"
+
+
+def test_dual_ip_hosts_share_one_sub_interface():
+    """dual / dualsub 都应在**同一个** VLAN 子接口上配置两个 IP。"""
+    for suffix in ("dual", "dualsub"):
+        host = DEFAULT_TOPOLOGY.host(suffix)
+        assert host.trunk, f"{suffix} 必须是 trunk 口（才有 VLAN 子接口）"
+        vids = {vid for vid, _ in host.trunk_ips}
+        assert len(host.trunk_ips) == 2, f"{suffix} 应配置两个 IP: {host.trunk_ips}"
+        assert len(vids) == 1, f"{suffix} 的两个 IP 应落在同一个 VLAN 子接口上: {host.trunk_ips}"
+
+
+def test_dualsub_second_address_in_another_vlan_subnet():
+    """dualsub 的第二个 IP 故意取自另一个 VLAN 的网段 —— 二层域与 IP 网段不匹配。"""
+    host = DEFAULT_TOPOLOGY.host("dualsub")
+    own_vlan = DEFAULT_TOPOLOGY.vlan(host.vlan)
+    own_net = ipaddress.ip_network(own_vlan.subnet)
+    first, second = (ipaddress.ip_interface(c).ip for _, c in host.trunk_ips)
+    assert first in own_net, f"第一个地址 {first} 应属于 VLAN{host.vlan} {own_net}"
+    others = [ipaddress.ip_network(v.subnet) for v in DEFAULT_TOPOLOGY.vlans
+              if v.vid != host.vlan]
+    assert any(second in net for net in others), \
+        f"第二个地址 {second} 应属于其它 VLAN 的网段（用于验证二层域不匹配）"

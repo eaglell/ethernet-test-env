@@ -28,6 +28,11 @@
       "ip": "10.10.10.21/24", "trunk": true,
       "trunk_vlans": [10],
       "trunk_ips": [[10, "10.10.10.21/24"], [10, "10.10.10.22/24"]],
+      "gateway": "10.10.10.1" },
+    { "suffix": "dualsub", "role": "dual-IP across two subnets on one sub-interface", "vlan": 10,
+      "ip": "10.10.10.31/24", "trunk": true,
+      "trunk_vlans": [10],
+      "trunk_ips": [[10, "10.10.10.31/24"], [10, "10.10.30.31/24"]],
       "gateway": "10.10.10.1" }
   ],
 

@@ -162,7 +162,8 @@ def mtu_consistency(ctx: Context) -> CheckResult:
     details: dict = {}
     mismatched: list[str] = []
     for suffix, iface in (("h1", "eth0"), ("h2", "eth0"), ("h3", "eth0"),
-                          ("h4", "eth0.10"), ("dual", "eth0.10"), (RT, "rt-v10"),
+                          ("h4", "eth0.10"), ("dual", "eth0.10"),
+                          ("dualsub", "eth0.10"), (RT, "rt-v10"),
                           ("fw", "fw0"), ("srv", "eth0"), ("ext", "eth0")):
         out = ctx.run(["ip", "link", "show", iface], ns=ctx.ns(suffix)).stdout
         m = re.search(r"mtu (\d+)", out)

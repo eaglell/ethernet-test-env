@@ -15,6 +15,6 @@ from .base import (  # noqa: F401
     expect,
     registry,
 )
-from . import dual_ip, l2, l3, l4  # noqa: F401,E402  (导入即注册)
+from . import dual_ip, dual_subnet, l2, l3, l4  # noqa: F401,E402  (导入即注册)
 
 __all__ = ["CheckResult", "CheckFailure", "Context", "Registry", "registry", "expect", "LAYERS"]
