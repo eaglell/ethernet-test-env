@@ -23,7 +23,12 @@
     { "suffix": "iso1", "role": "vlan isolation probe A", "vlan": 10,
       "ip": "10.10.60.11/24", "isolation": true },
     { "suffix": "iso2", "role": "vlan isolation probe B", "vlan": 20,
-      "ip": "10.10.60.12/24", "isolation": true }
+      "ip": "10.10.60.12/24", "isolation": true },
+    { "suffix": "dual", "role": "dual-IP on one VLAN sub-interface tester", "vlan": 10,
+      "ip": "10.10.10.21/24", "trunk": true,
+      "trunk_vlans": [10],
+      "trunk_ips": [[10, "10.10.10.21/24"], [10, "10.10.10.22/24"]],
+      "gateway": "10.10.10.1" }
   ],
 
   "router": {

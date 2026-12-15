@@ -17,6 +17,7 @@ import logging
 import os
 import signal
 import sys
+import time
 from dataclasses import asdict, dataclass
 
 LOG = logging.getLogger("ethlab.services")
@@ -28,6 +29,7 @@ class Service:
     port: int
     mode: str          # "http" | "echo"
     label: str
+    bind: str = "0.0.0.0"   # 绑定地址（用于多 IP 主机的绑定语义验证）
 
 
 #: 默认服务清单
@@ -41,11 +43,12 @@ SERVICES: tuple[Service, ...] = (
 PID_FILE = "services.json"
 
 
-def _http_response(peer: tuple[str, int]) -> bytes:
+def _http_response(peer: tuple[str, int], local: tuple[str, int] | None = None) -> bytes:
     body = (
         "ethlab-http-ok\n"
         f"peer={peer[0]}\n"
         f"peer_port={peer[1]}\n"
+        + (f"local={local[0]}\n" if local else "")
     ).encode()
     head = (
         "HTTP/1.1 200 OK\r\n"
@@ -60,12 +63,13 @@ def _http_response(peer: tuple[str, int]) -> bytes:
 async def _handle_tcp(reader: asyncio.StreamReader, writer: asyncio.StreamWriter,
                       mode: str) -> None:
     peer = writer.get_extra_info("peername") or ("?", 0)
+    local = writer.get_extra_info("sockname")
     try:
         data = await reader.read(4096)
         if not data:
             return
         if mode == "http":
-            writer.write(_http_response(peer))
+            writer.write(_http_response(peer, local if isinstance(local, tuple) else None))
         else:
             writer.write(b"ECHO:" + data)
         await writer.drain()
@@ -96,7 +100,7 @@ async def _serve_tcp(service: Service) -> None:
     async def handler(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         await _handle_tcp(reader, writer, service.mode)
 
-    server = await asyncio.start_server(handler, host="0.0.0.0", port=service.port)
+    server = await asyncio.start_server(handler, host=service.bind, port=service.port)
     async with server:
         await server.serve_forever()
 
@@ -104,7 +108,7 @@ async def _serve_tcp(service: Service) -> None:
 async def _serve_udp(service: Service) -> None:
     loop = asyncio.get_running_loop()
     transport, _ = await loop.create_datagram_endpoint(
-        lambda: _UdpProtocol(service.mode), local_addr=("0.0.0.0", service.port)
+        lambda: _UdpProtocol(service.mode), local_addr=(service.bind, service.port)
     )
     try:
         await asyncio.Event().wait()
@@ -143,7 +147,7 @@ def start_services(state_dir: str, ns: str, src_path: str,
     log_path = os.path.join(state_dir, "services.log")
     log_fp = open(log_path, "ab")
     cmd = ["ip", "netns", "exec", ns, sys.executable, "-m", "ethlab.services",
-           "--serve", ",".join(f"{s.proto}:{s.port}:{s.mode}" for s in services)]
+           "--serve", ",".join(f"{s.proto}:{s.port}:{s.mode}:{s.bind}" for s in services)]
     proc = subprocess.Popen(cmd, stdout=log_fp, stderr=subprocess.STDOUT, env=env,
                             start_new_session=True)
     with open(os.path.join(state_dir, PID_FILE), "w", encoding="utf-8") as fp:
@@ -153,7 +157,7 @@ def start_services(state_dir: str, ns: str, src_path: str,
 
 
 def stop_services(state_dir: str) -> None:
-    """停止服务进程。"""
+    """停止服务进程（等待其退出，避免端口未释放）。"""
     path = os.path.join(state_dir, PID_FILE)
     if not os.path.exists(path):
         return
@@ -168,6 +172,12 @@ def stop_services(state_dir: str) -> None:
             os.kill(pid, signal.SIGTERM)
         except (ProcessLookupError, PermissionError):
             pass
+        for _ in range(40):   # 最多等 2 秒
+            try:
+                os.kill(pid, 0)
+                time.sleep(0.05)
+            except OSError:
+                break
     try:
         os.remove(path)
     except OSError:
@@ -201,7 +211,8 @@ def _parse_spec(spec: str) -> Service:
     proto = parts[0]
     port = int(parts[1])
     mode = parts[2] if len(parts) > 2 else "echo"
-    return Service(proto, port, mode, f"{proto}/{port}")
+    bind = parts[3] if len(parts) > 3 else "0.0.0.0"
+    return Service(proto, port, mode, f"{proto}/{port}", bind)
 
 
 def main(argv: list[str] | None = None) -> int:

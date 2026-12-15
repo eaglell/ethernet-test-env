@@ -1,6 +1,6 @@
 # 测试用例清单
 
-共 **27 条**：L2 9 条、L3 9 条、L4 9 条。
+共 **36 条**：L2 11 条、L3 15 条、L4 10 条。
 执行方式：`ethlab test`（全部）、`ethlab test --layers L2`（分层）、
 `ethlab test --names vlan_isolation,inter_vlan_route`（指定用例）。
 
@@ -21,6 +21,8 @@
 | `vlan_priority_pcp` | `tc ... action vlan modify id 10 priority 5` + 抓包 | 出方向报文的 PCP 被重写为 5 |
 | `port_state` | `bridge link show` | 所有接入口处于转发状态，无阻塞 |
 | `stp_state` | `ip -d link show etl-br0` | STP 状态符合预期（默认关闭；开启时无端口阻塞） |
+| `dual_ip_arp_reply` | 对端清 ARP 后分别解析两个 IP + 抓包 | 两个地址都能应答，应答源地址与被请求地址对应，MAC 一致 |
+| `dual_ip_arp_request_source` | 抓本机发出的 ARP 请求 | 主动 ARP 的源协议地址**固定为首选地址**（风险点） |
 
 ## 三层（L3）
 
@@ -35,6 +37,12 @@
 | `forwarding_enabled` | `sysctl net.ipv4.ip_forward` | 路由器与防火墙均为 1 |
 | `static_route` | 下发静态路由后 ping DMZ，再删除 | 路由生效且目标可达（最后自动清理） |
 | `mtu_consistency` | 逐接口 `ip link show` | 全部接口 MTU=1500 |
+| `dual_ip_primary_secondary` | `ip addr show dev eth0.10` | 第一个地址为首选，第二个被内核标记 secondary |
+| `dual_ip_outbound_source` | 抓主动出站 ICMP 的源地址 | 新建会话源地址**固定为首选地址**（风险点） |
+| `dual_ip_inbound_reply_source` | 分别访问两个 IP 并抓回包 | 回包源地址与被访问地址一一对应 |
+| `dual_ip_cross_vlan_route` | 跨 VLAN 访问两个 IP + 路由器邻居表 | 均可达且路由器侧 MAC 一致 |
+| `dual_ip_src_select_fix` | 默认路由显式 `src` 后抓包验证，再恢复 | 修正手段有效（出站源地址随之改变） |
+| `dual_ip_mask_trap` | 同一子接口加 /32 地址与换网段地址 | 复现 /32 不生成子网路由、网段无网关即黑洞 |
 
 ## 四层（L4）
 
@@ -49,6 +57,7 @@
 | `nat_dnat_portforward` | 外部网段访问 `10.10.40.1:8443` | 成功到达 DMZ 的 8080 服务 |
 | `conntrack_state` | `conntrack -L` in `etl-fw` | 存在对应 5 元组表项，且体现 NAT 转换 |
 | `closed_port_refused` | 连接未监听端口 | 返回 `connection refused`（而非超时） |
+| `dual_ip_bind_semantics` | 在双 IP 主机上按两种绑定方式起服务并访问 | 绑具体 IP 仅该地址可达；绑 0.0.0.0 两个地址都可达且服务端本地地址=连接目的地址 |
 
 ---
 
@@ -72,3 +81,23 @@ def my_new_check(ctx: Context) -> CheckResult:
 - 失败必须给出**实际观察值**（如 `期望 PCP=5，实际观察到 [0]`），便于直接定位；
 - 优先基于抓包/查表的真实数据断言，而不是命令返回码；
 - 任何用例对拓扑做的临时改动，必须在 `finally` 中复原（例如静态路由用例会先删后建）。
+
+---
+
+## 单子接口双 IP 场景（`etl-dual`）
+
+拓扑：`eth0`（网卡）→ `eth0.10`（VLAN 子接口）→ 同时配置
+`10.10.10.21/24`（首选 primary）与 `10.10.10.22/24`（次要 secondary）。
+
+实测结论（9 条用例覆盖）：
+
+| 行为 | 实测结果 | 风险/建议 |
+|---|---|---|
+| 对端解析两个 IP | 都能应答，应答源地址=被请求地址，MAC 相同 | 无问题 |
+| 本机主动发 ARP 请求 | 源协议地址**固定为首选地址 .21** | 业务若以为在用 .22 发起，对端看到的其实是 .21 |
+| 新建出站会话（主动访问） | 源地址**固定为首选地址 .21** | 最常见的坑；需要指定源时用 `ip route ... src <ip>` 或策略路由 |
+| 被动访问的应答 | 回包源地址=被访问地址（.21→.21，.22→.22） | 无问题 |
+| 跨 VLAN 访问两个 IP | 均可达（经路由器），路由器侧两个 IP 同 MAC | 无问题 |
+| 服务绑定具体 IP | 仅该 IP 可达，另一 IP 连接被拒绝 | 绑定语义清晰，可用于业务隔离 |
+| 服务绑定 0.0.0.0 | 两个 IP 都可达，服务端看到的本地地址=连接目的地址 | 多业务共用端口时注意区分 |
+| 第二个 IP 换网段 | `/32` 不生成子网路由；掩码写对但网段内无网关仍是黑洞 | 换网段时掩码必须写对，并确保该网段有网关/回程路由 |

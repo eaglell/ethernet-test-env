@@ -199,6 +199,11 @@ DEFAULT_TOPOLOGY = Topology(
              ip="10.10.60.11/24", isolation=True),
         Host(suffix="iso2", role="vlan isolation probe B", vlan=20,
              ip="10.10.60.12/24", isolation=True),
+        # 单网卡 + 单 VLAN 子接口 + 两个 IP 的行为验证主机
+        Host(suffix="dual", role="dual-IP on one VLAN sub-interface tester", vlan=10,
+             ip="10.10.10.21/24", trunk=True, trunk_vlans=(10,),
+             trunk_ips=((10, "10.10.10.21/24"), (10, "10.10.10.22/24")),
+             gateway="10.10.10.1"),
     ),
     router=Router(),
     firewall=Firewall(),

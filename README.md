@@ -11,9 +11,9 @@
 
 | 层次 | 验证对象 | 典型用例 |
 |---|---|---|
-| **二层** | 链路状态、MAC 学习、ARP 解析、VLAN 隔离与广播域边界、802.1Q VID、802.1p PCP、端口状态、生成树 | 8 条 |
-| **三层** | 网关可达、跨 VLAN 路由、默认路由、TTL 逐跳递减、路径跳数、ARP 表、转发开关、静态路由、MTU | 9 条 |
-| **四层** | TCP 连接与三次握手、UDP 收发、防火墙策略（阻断/放行）、SNAT、DNAT 端口映射、连接跟踪、关闭端口 | 9 条 |
+| **二层** | 链路状态、MAC 学习、ARP 解析、VLAN 隔离与广播域边界、802.1Q VID、802.1p PCP、端口状态、生成树、双 IP 的 ARP 行为 | 11 条 |
+| **三层** | 网关可达、跨 VLAN 路由、默认路由、TTL 逐跳递减、路径跳数、ARP 表、转发开关、静态路由、MTU、单子接口双 IP 源地址选择 | 15 条 |
+| **四层** | TCP 连接与三次握手、UDP 收发、防火墙策略（阻断/放行）、SNAT、DNAT 端口映射、连接跟踪、关闭端口、多 IP 服务绑定语义 | 10 条 |
 
 **核心特性**
 
@@ -30,8 +30,9 @@
 
 ```text
             ┌──────────── etl-sw（二层交换机 bridge etl-br0，VLAN 10/20/30）────────────┐
-            │  p-h1(V10)   p-h2(V20)   p-h3(V30)   p-h4(trunk)   p-iso1(V10) p-iso2(V20) │
-            │                              p-rt（802.1Q trunk）                           │
+            │  p-h1(V10)   p-h2(V20)   p-h3(V30)   p-h4(trunk)   p-iso1(V10) p-iso2(V20)│
+            │  p-dual(V10，单子接口双 IP 10.10.10.21/.22)                                │
+            │                              p-rt（802.1Q trunk）                          │
             └───────────────────────────────┬────────────────────────────────────────────┘
                                             │  trunk
                             ┌───────────────▼───────────────┐
@@ -59,6 +60,7 @@
 | 三层路由 | `etl-rt` | VLAN 网关 `10.10.1x.1` | SVI 子接口、跨 VLAN 路由 |
 | 防火墙 | `etl-fw` | `10.10.99.2/30` `10.10.50.1` `10.10.40.1` | nftables filter/NAT/DNAT |
 | 接入主机 | `etl-h1..h4` `etl-iso1/2` | `10.10.10.11` … | h4 为 trunk 口，iso1/iso2 为同网段跨 VLAN 对照组 |
+| 双 IP 主机 | `etl-dual` | `eth0.10` 上 `10.10.10.21/24` + `10.10.10.22/24` | 单网卡单 VLAN 子接口双 IP 行为验证 |
 | DMZ 服务器 | `etl-srv` | `10.10.50.10` | HTTP/TCP/UDP 测试服务 |
 | 外部对端 | `etl-ext` | `10.10.40.10` | 模拟外部网络 |
 
@@ -94,7 +96,7 @@ sudo ./deploy.sh
 ethlab up                 # 部署实验拓扑（幂等）
 ethlab services start     # 启动 DMZ 测试服务
 ethlab status             # 查看环境状态
-ethlab test               # 执行全部 27 条用例，输出 JSON + HTML 报告
+ethlab test               # 执行全部 36 条用例，输出 JSON + HTML 报告
 ethlab test --layers L2   # 只跑二层
 ethlab test --names vlan_isolation,inter_vlan_route
 ethlab test --html report.html --json report.json
@@ -128,6 +130,8 @@ sudo systemctl status ethlab
 | L2 | `vlan_priority_pcp` | 802.1p PCP 重写（remarking） |
 | L2 | `port_state` | 交换机端口转发状态 |
 | L2 | `stp_state` | 生成树协议状态 |
+| L2 | `dual_ip_arp_reply` | 双 IP 的 ARP 应答与 MAC 一致性 |
+| L2 | `dual_ip_arp_request_source` | 主动 ARP 请求的源地址选择（固定为首选地址） |
 | L3 | `gateway_reach` | 各 VLAN 网关可达性 |
 | L3 | `inter_vlan_route` | 跨 VLAN 三层路由 |
 | L3 | `default_route` | 默认路由与跨边界访问 |
@@ -137,6 +141,12 @@ sudo systemctl status ethlab
 | L3 | `forwarding_enabled` | IP 转发开关 |
 | L3 | `static_route` | 静态路由下发与生效 |
 | L3 | `mtu_consistency` | 链路 MTU 一致性 |
+| L3 | `dual_ip_primary_secondary` | 单子接口双 IP 的首选/次要地址关系 |
+| L3 | `dual_ip_outbound_source` | 主动出站会话的源地址选择（固定为首选地址） |
+| L3 | `dual_ip_inbound_reply_source` | 被动访问的回包源地址（与被访问地址一致） |
+| L3 | `dual_ip_cross_vlan_route` | 双 IP 的跨 VLAN 路由可达性 |
+| L3 | `dual_ip_src_select_fix` | 让出站使用指定源地址的修正方法（route src） |
+| L3 | `dual_ip_mask_trap` | 第二个 IP 换网段的掩码/网关陷阱 |
 | L4 | `tcp_connect` | TCP 连接建立 |
 | L4 | `tcp_handshake` | 三次握手（SYN→SYN/ACK→ACK 序号连续性） |
 | L4 | `udp_echo` | UDP 请求/应答 |
@@ -146,6 +156,7 @@ sudo systemctl status ethlab
 | L4 | `nat_dnat_portforward` | DNAT 端口映射（8443 → 8080） |
 | L4 | `conntrack_state` | 连接跟踪表项与 NAT 转换 |
 | L4 | `closed_port_refused` | 关闭端口返回 RST |
+| L4 | `dual_ip_bind_semantics` | 多 IP 主机的服务绑定语义（具体 IP vs 0.0.0.0） |
 
 ---
 
@@ -168,7 +179,7 @@ sudo systemctl status ethlab
 ├── Makefile                   # 常用操作封装（本机侧只做同步/静态检查）
 ├── pyproject.toml             # Python 包定义（ethlab 命令行入口）
 ├── configs/
-│   ├── lab.json.example       # 拓扑覆盖模板（网段/VLAN/主机）
+│   ├── lab.json.example       # 拓扑覆盖模板（网段/VLAN/主机，含双 IP 主机）
 │   └── lab.env.example        # 部署目标模板（SSH 主机/用户/路径）
 ├── docs/
 │   ├── ARCHITECTURE.md        # 拓扑与协议设计细节
@@ -212,7 +223,7 @@ make lint
 服务器侧的完整验证链路（**所有验证都在这里跑**）：
 
 ```bash
-# 在服务器上，一条命令跑完：语法检查 → 离线单测 → 集成测试 → 27 条功能用例
+# 在服务器上，一条命令跑完：语法检查 → 离线单测 → 集成测试 → 36 条功能用例
 bash scripts/verify.sh
 
 # 或分步执行

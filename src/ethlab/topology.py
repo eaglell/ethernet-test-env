@@ -217,14 +217,17 @@ class Lab:
             LOG.info("配置主机 %s (%s)", host.suffix, host.role)
             if host.trunk:
                 ex.run(["ip", "link", "set", "eth0", "up"], ns=ns, need_root=True)
-                addrs = dict(host.trunk_ips)
-                for vid in host.trunk_vlans:
+                # 同一 VLAN 子接口允许配置多个地址（第一个为首选地址/primary）
+                created: set[int] = set()
+                for vid, addr in host.trunk_ips:
                     sub = f"eth0.{vid}"
-                    ex.run(["ip", "link", "add", "link", "eth0", "name", sub,
-                            "type", "vlan", "id", str(vid)], ns=ns, need_root=True)
-                    ex.run(["ip", "link", "set", sub, "up"], ns=ns, need_root=True)
-                    if vid in addrs:
-                        ex.run(["ip", "addr", "add", addrs[vid], "dev", sub],
+                    if vid not in created:
+                        ex.run(["ip", "link", "add", "link", "eth0", "name", sub,
+                                "type", "vlan", "id", str(vid)], ns=ns, need_root=True)
+                        ex.run(["ip", "link", "set", sub, "up"], ns=ns, need_root=True)
+                        created.add(vid)
+                    if addr:
+                        ex.run(["ip", "addr", "add", addr, "dev", sub],
                                ns=ns, need_root=True)
                 iface = f"eth0.{host.vlan}"
             else:

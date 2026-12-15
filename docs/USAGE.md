@@ -81,7 +81,7 @@ sudo ethlab test --html artifacts/ethlab-report.html --json artifacts/ethlab-rep
 所有验证、配置检查与测试**都在实验服务器上执行**（本机只做工程文件备份与同步）。
 
 ```bash
-# 一条命令跑完整链路：语法检查 → 离线单测 → 部署拓扑 → 集成测试 → 27 条功能用例
+# 一条命令跑完整链路：语法检查 → 离线单测 → 部署拓扑 → 集成测试 → 36 条功能用例
 bash scripts/verify.sh
 
 # 分步执行
